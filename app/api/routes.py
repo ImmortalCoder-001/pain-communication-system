@@ -59,5 +59,5 @@ async def ui_stylesheet() -> Response:
 
 @router.get("/jspdf.umd.min.js", response_class=Response, include_in_schema=False)
 async def jspdf_library() -> Response:
-    library = Path(__file__).resolve().parents[2] / "node_modules" / "jspdf" / "dist" / "jspdf.umd.min.js"
+    library = Path(__file__).resolve().parents[2] / "static" / "jspdf.umd.min.js"
     return Response(content=library.read_text(encoding="utf-8"), media_type="application/javascript")
