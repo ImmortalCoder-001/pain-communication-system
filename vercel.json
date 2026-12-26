@@ -1,14 +1,8 @@
 
 {
   "functions": {
-    "api/index.py": {
+    "app/main.py": {
       "includeFiles": "{app/**,static/**,node_modules/jspdf/dist/jspdf.umd.min.js}"
     }
-  },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
-    }
-  ]
+  }
 }
