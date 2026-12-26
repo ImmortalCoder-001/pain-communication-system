@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pain Communication System</title>
+    <link rel="stylesheet" href="/api/v1/ui.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="/api/v1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .urgency-low { background-color: #dcfce7; color: #166534; }
+        .urgency-medium { background-color: #fef9c3; color: #854d0e; }
+        .urgency-high { background-color: #ffedd5; color: #9a3412; }
+        .urgency-emergency { background-color: #fee2e2; color: #991b1b; }
+        :focus-visible { outline: 3px solid #4338ca; outline-offset: 3px; }
+        .high-contrast { background: #fff !important; color: #111 !important; }
+        .high-contrast :is(section, form, input, select, textarea, button, .result-card) {
+            border-color: #111 !important;
+        }
+        .high-contrast :is(p, label, span, h1, h2, h3, h4, li, button) { color: #111; }
+        .high-contrast button { background-color: #fff !important; color: #111 !important; }
+        .high-contrast :is(.urgency-low, .urgency-medium, .urgency-high, .urgency-emergency) {
+            background: #fff !important;
+            color: #111 !important;
+            border: 3px solid #111 !important;
+        }
+        .high-contrast button:focus-visible, .high-contrast :focus-visible {
+            outline-color: #0000ff;
+        }
+        .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after {
+            scroll-behavior: auto !important;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        .accessibility-panel {
+            position: fixed;
+            z-index: 50;
+            top: 5rem;
+            right: 1rem;
+            width: min(18rem, calc(100vw - 2rem));
+            max-height: calc(100vh - 6rem);
+            overflow-y: auto;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+        @media (prefers-contrast: more) {
+            button, input, select, textarea { border-color: #111; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div class="max-w-5xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="flex flex-wrap items-start justify-between gap-4 mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-900">Pain Communication System</h1>
+                <p class="text-slate-600" data-full-text="Safe • Structured • AI-Guided Assessment" data-simple-text="Organize your pain information. This app cannot diagnose.">Safe • Structured • AI-Guided Assessment</p>
+            </div>
+            <div class="flex flex-wrap items-start gap-2">
+                <details class="relative">
+                    <summary class="min-h-11 cursor-pointer list-none px-4 py-2 bg-white border rounded-xl hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600" aria-controls="accessibilitySettings">
+                        <i class="fa-solid fa-universal-access mr-1" aria-hidden="true"></i> Accessibility
+                    </summary>
+                    <div id="accessibilitySettings" class="accessibility-panel rounded-2xl border bg-white p-4 shadow-xl" aria-labelledby="accessibilityHeading">
+                        <h2 id="accessibilityHeading" class="font-semibold mb-3">Display and reading options</h2>
+                        <label class="flex min-h-11 items-center gap-3 py-2">
+                            <input id="largeTextSetting" type="checkbox" class="h-5 w-5 accent-indigo-700">
+                            Larger text
+                        </label>
+                        <label class="flex min-h-11 items-center gap-3 py-2">
+                            <input id="highContrastSetting" type="checkbox" class="h-5 w-5 accent-indigo-700">
+                            High contrast
+                        </label>
+                        <label class="flex min-h-11 items-center gap-3 py-2">
+                            <input id="reducedMotionSetting" type="checkbox" class="h-5 w-5 accent-indigo-700">
+                            Reduce motion
+                        </label>
+                        <label class="flex min-h-11 items-center gap-3 py-2">
+                            <input id="simpleLanguageSetting" type="checkbox" class="h-5 w-5 accent-indigo-700">
+                            Simpler instructions
+                        </label>
+                        <p id="accessibilityStatus" class="text-sm text-slate-700 mt-2" role="status" aria-live="polite"></p>
+                    </div>
+                </details>
+                <button type="button" onclick="showHistory()" class="min-h-11 px-4 py-2 bg-white border rounded-xl hover:bg-slate-50 flex items-center gap-2">
+                    <i class="fa-solid fa-history"></i>
+                    <span>History</span>
+                </button>
+                <button type="button" onclick="showPainPassport()" class="min-h-11 px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Pain Passport</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Form -->
+        <main>
+        <section class="bg-white rounded-3xl shadow-xl border p-8" aria-labelledby="formHeading">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                <h2 id="formHeading" class="text-xl font-semibold">Describe Your Pain</h2>
+                <button id="voiceInputButton" type="button" onclick="startVoiceInput()" aria-describedby="formHelp"
+                        class="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl transition-all">
+                    <i class="fa-solid fa-microphone"></i>
+                    <span>Speak Symptoms</span>
+                </button>
+            </div>
+            <div class="mb-5 max-w-sm">
+                <label for="speechLanguage" class="block text-sm font-medium text-slate-700 mb-1">Voice and read-aloud language</label>
+                <select id="speechLanguage" class="w-full border rounded-xl px-4 py-3" aria-describedby="speechLanguageHelp">
+                    <option value="en-IN">English (India)</option>
+                    <option value="hi-IN">Hindi</option>
+                    <option value="bn-IN">Bengali</option>
+                    <option value="ta-IN">Tamil</option>
+                    <option value="te-IN">Telugu</option>
+                    <option value="mr-IN">Marathi</option>
+                    <option value="kn-IN">Kannada</option>
+                    <option value="ml-IN">Malayalam</option>
+                    <option value="gu-IN">Gujarati</option>
+                    <option value="pa-IN">Punjabi</option>
+                    <option value="ur-IN">Urdu</option>
+                </select>
+                <p id="speechLanguageHelp" class="mt-1 text-sm text-slate-600">Choose a language for voice input and read-aloud. Check the transcript and form before submitting.</p>
+            </div>
+
+            <div id="formHelp" class="mb-6 rounded-2xl border border-indigo-100 bg-indigo-50 p-5 text-sm text-slate-800">
+                <h3 class="font-semibold text-base" id="speechExampleHeading">Try saying these (Hindi in English letters)</h3>
+                <ul id="speechExamples" class="mt-3 grid gap-2 sm:grid-cols-2" lang="hi-Latn" aria-live="polite">
+                    <li class="rounded-xl bg-white px-4 py-3">Mere haath mein dard ho raha hai.<span class="mt-1 block text-sm text-slate-600">English: My hand is hurting.</span></li>
+                    <li class="rounded-xl bg-white px-4 py-3">Mere baaye ghutne mein kal raat se dard hai, aur thodi sujan bhi hai.<span class="mt-1 block text-sm text-slate-600">English: My left knee has been hurting since last night, and it is a little swollen.</span></li>
+                    <li class="rounded-xl bg-white px-4 py-3">Chalne par meri kamar ka dard badh jata hai.<span class="mt-1 block text-sm text-slate-600">English: My back pain gets worse when I walk.</span></li>
+                </ul>
+                <div class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+                    <p class="font-semibold text-slate-900">Example full entries to fill all fields</p>
+                    <ul class="mt-2 list-disc space-y-2 pl-5 text-slate-700">
+                        <li><span class="font-medium text-slate-900">Knee:</span> Left knee, 8 hours, throbbing pain, swelling and stiffness, diabetes, paracetamol.</li>
+                        <li><span class="font-medium text-slate-900">Shoulder:</span> Right shoulder, 3 days, sharp burning pain, redness and limited movement, high blood pressure, ibuprofen.</li>
+                        <li><span class="font-medium text-slate-900">Back:</span> Lower back, 12 hours, dull aching pain with numbness, worse when walking, asthma, diclofenac.</li>
+                    </ul>
+                </div>
+                <p class="mt-3 text-slate-600">You can also type your answers. Review and correct every field before submitting.</p>
+                <div id="voiceAlternativesPanel" class="hidden mt-4 rounded-xl border border-indigo-200 bg-white p-4" aria-labelledby="voiceAlternativesHeading">
+                    <h3 id="voiceAlternativesHeading" class="font-semibold" tabindex="-1">Check what the microphone heard</h3>
+                    <p class="mt-1 text-sm text-slate-700">Choose the sentence that best matches what you said. If none are right, try again or type your answer.</p>
+                    <div id="voiceAlternatives" class="mt-3 space-y-2"></div>
+                    <button id="processVoiceTranscriptButton" type="button" class="mt-4 min-h-11 rounded-xl bg-indigo-700 px-4 py-2 text-white" disabled onclick="processSelectedVoiceTranscript()">Use selected transcript</button>
+                </div>
+            </div>
+
+            <form id="painForm" class="grid grid-cols-1 md:grid-cols-2 gap-6" aria-describedby="formHelp">
+                <div>
+                    <label for="body_region" class="block text-sm font-medium text-slate-700 mb-1">Where does it hurt? <span aria-hidden="true">*</span></label>
+                    <input type="text" id="body_region" name="body_region" placeholder="For example, left knee" required maxlength="100" aria-describedby="bodyRegionHelp"
+                           class="w-full border rounded-2xl px-4 py-3">
+                    <p id="bodyRegionHelp" class="mt-1 text-sm text-slate-600">Required. Be as specific as you can.</p>
+                </div>
+                <div>
+                    <label for="duration_hours" class="block text-sm font-medium text-slate-700 mb-1">How long has it hurt? (hours) <span aria-hidden="true">*</span></label>
+                    <input type="number" id="duration_hours" name="duration_hours" placeholder="For example, 10" required min="0" max="8760" step="any" aria-describedby="durationHelp"
+                           class="w-full border rounded-2xl px-4 py-3">
+                    <p id="durationHelp" class="mt-1 text-sm text-slate-600">Required. Enter hours; 24 hours = 1 day.</p>
+                </div>
+                <div>
+                    <label for="pain_scale" class="block text-sm font-medium text-slate-700 mb-1">Pain score (0 means no pain; 10 means worst pain)</label>
+                    <input type="range" id="pain_scale" name="pain_scale" min="0" max="10" value="5" step="1" aria-valuetext="5 out of 10"
+                           class="w-full accent-indigo-600" oninput="updatePainScale(this.value)">
+                    <div class="flex justify-between text-sm text-slate-700" aria-hidden="true">
+                        <span>0 (no pain)</span><span id="scaleValue" class="font-semibold text-indigo-700">5</span><span>10 (worst)</span>
+                    </div>
+                </div>
+                <div>
+                    <label for="pain_type" class="block text-sm font-medium text-slate-700 mb-1">What does the pain feel like?</label>
+                    <select id="pain_type" name="pain_type" class="w-full border rounded-2xl px-4 py-3">
+                        <option value="other">Choose a type (optional)</option>
+                        <option value="throbbing">Throbbing</option>
+                        <option value="sharp">Sharp</option>
+                        <option value="dull">Dull</option>
+                        <option value="burning">Burning</option>
+                        <option value="cramping">Cramping</option>
+                        <option value="pressure">Pressure</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label for="symptoms" class="block text-sm font-medium text-slate-700 mb-1">Other symptoms</label>
+                    <input type="text" id="symptoms" name="symptoms" placeholder="For example, swelling, redness, stiffness" aria-describedby="symptomsHelp"
+                           class="w-full border rounded-2xl px-4 py-3">
+                    <p id="symptomsHelp" class="mt-1 text-sm text-slate-600">Optional. Separate multiple symptoms with commas.</p>
+                </div>
+                <div>
+                    <label for="existing_conditions" class="block text-sm font-medium text-slate-700 mb-1">Health conditions</label>
+                    <input type="text" id="existing_conditions" name="existing_conditions" placeholder="For example, diabetes, high blood pressure"
+                           class="w-full border rounded-2xl px-4 py-3">
+                </div>
+                <div>
+                    <label for="medications" class="block text-sm font-medium text-slate-700 mb-1">Medicines you take</label>
+                    <input type="text" id="medications" name="medications" placeholder="List any medicines, if you know them"
+                           class="w-full border rounded-2xl px-4 py-3">
+                </div>
+                <div class="md:col-span-2">
+                    <label for="additional_details" class="block text-sm font-medium text-slate-700 mb-1">Anything else you want to tell us?</label>
+                    <textarea id="additional_details" name="additional_details" rows="3" maxlength="1500" placeholder="What were you doing when it started? What makes it better or worse?"
+                              class="w-full border rounded-3xl px-4 py-3"></textarea>
+                </div>
+            </form>
+
+            <div class="flex flex-col sm:flex-row gap-4 mt-8">
+                <button type="button" onclick="analyzePain()" class="min-h-14 flex-1 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-2xl flex items-center justify-center gap-2 text-lg">
+                    <i class="fa-solid fa-stethoscope"></i>
+                    <span>Analyze Pain</span>
+                </button>
+                <button type="button" onclick="triagePain()" class="min-h-14 flex-1 py-4 bg-slate-800 hover:bg-black text-white font-semibold rounded-2xl flex items-center justify-center gap-2 text-lg">
+                    <i class="fa-solid fa-hospital"></i>
+                    <span>Quick Triage</span>
+                </button>
+            </div>
+            <label id="voiceReviewContainer" class="hidden mt-5 items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-slate-900">
+                <input id="voiceReviewConfirmed" type="checkbox" class="mt-1 h-5 w-5 accent-indigo-700" onchange="updateVoiceReviewStatus()">
+                <span><strong>I reviewed the voice-filled fields.</strong> I checked the location, duration, and other details, corrected mistakes, and filled anything missing.</span>
+            </label>
+        </section>
+
+        <!-- Results Section -->
+        <section id="resultsSection" class="hidden mt-8" aria-labelledby="resultsHeading">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="resultsHeading" class="text-xl font-semibold" tabindex="-1">Assessment Results</h2>
+                <div class="flex gap-2">
+                    <button type="button" onclick="toggleReadAloud()" aria-pressed="false" class="min-h-11 px-4 py-2 bg-white border rounded-xl flex items-center gap-2 hover:bg-slate-50">
+                        <i class="fa-solid fa-volume-up" id="readIcon"></i>
+                        <span id="readText">Read aloud</span>
+                    </button>
+                    <button type="button" onclick="downloadPDF()" class="px-4 py-2 bg-emerald-600 text-white rounded-xl flex items-center gap-2">
+                        <i class="fa-solid fa-download"></i> Download PDF
+                    </button>
+                    <button type="button" onclick="copyToClipboard()" class="px-4 py-2 bg-white border rounded-xl flex items-center gap-2 hover:bg-slate-50">
+                        <i class="fa-solid fa-copy"></i> Copy
+                    </button>
+                </div>
+            </div>
+            <div id="resultsContent" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            <div id="translatedResult" class="hidden mt-5 rounded-2xl border border-indigo-200 bg-indigo-50 p-5" aria-live="polite">
+                <h3 id="translatedResultHeading" class="font-semibold text-indigo-950"></h3>
+                <p id="translatedResultText" class="mt-2 whitespace-pre-wrap text-slate-900"></p>
+                <p id="translatedResultNote" class="mt-3 text-sm text-slate-700"></p>
+            </div>
+        </section>
+
+        <section id="passportSection" class="hidden mt-8 bg-white rounded-3xl shadow-xl border p-6 md:p-8" aria-labelledby="passportHeading">
+            <div class="flex flex-wrap justify-between items-start gap-4 mb-5">
+                <div>
+                    <p class="text-sm font-semibold uppercase tracking-widest text-indigo-600">Your story, at a glance</p>
+                    <h2 id="passportHeading" class="text-2xl font-bold text-slate-900 mt-1" tabindex="-1">Pain Passport</h2>
+                    <p class="text-slate-600 mt-1">Turn your own logged entries into a timeline and a visit-ready handoff.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="copyPassportButton" type="button" onclick="copyPainPassport()" class="px-4 py-2 bg-white border rounded-xl hover:bg-slate-50">
+                        <i class="fa-solid fa-copy mr-1"></i> Copy handoff
+                    </button>
+                    <button id="downloadPassportButton" type="button" onclick="downloadPainPassport()" class="px-4 py-2 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">
+                        <i class="fa-solid fa-download mr-1"></i> Download PDF
+                    </button>
+                </div>
+            </div>
+            <p class="text-sm bg-indigo-50 text-indigo-900 rounded-xl p-3 mb-5">
+                <i class="fa-solid fa-lock mr-1" aria-hidden="true"></i>
+                Built in this browser from your saved entries. Nothing is sent to the AI for this timeline.
+            </p>
+            <div id="passportContent" aria-live="polite"></div>
+        </section>
+        </main>
+    </div>
+    <div id="appStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <script>
+        const ACCESSIBILITY_STORAGE_KEY = "painAccessibilitySettings";
+        const SPEECH_LANGUAGE_STORAGE_KEY = "painSpeechLanguage";
+        let isSpeaking = false;
+        let voiceProcessing = false;
+        let voiceReviewRequired = false;
+        let voiceTranscriptCandidates = [];
+        const SPEECH_LANGUAGES = {
+            "en-IN": "English (India)",
+            "hi-IN": "Hindi",
+            "bn-IN": "Bengali",
+            "ta-IN": "Tamil",
+            "te-IN": "Telugu",
+            "mr-IN": "Marathi",
+            "kn-IN": "Kannada",
+            "ml-IN": "Malayalam",
+            "gu-IN": "Gujarati",
+            "pa-IN": "Punjabi",
+            "ur-IN": "Urdu"
+        };
+        const SPEECH_EXAMPLES = {
+            "en-IN": [
+                { spoken: "My hand is hurting.", meaning: "" },
+                { spoken: "My left knee has been hurting since last night, and it is a little swollen.", meaning: "" },
+                { spoken: "My back pain gets worse when I walk.", meaning: "" }
+            ],
+            "hi-IN": [
+                { spoken: "Mere haath mein dard ho raha hai.", meaning: "My hand is hurting." },
+                { spoken: "Mere baaye ghutne mein kal raat se dard hai, aur thodi sujan bhi hai.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Chalne par meri kamar ka dard badh jata hai.", meaning: "My back pain gets worse when I walk." }
+            ],
+            "bn-IN": [
+                { spoken: "Amar hate betha korche.", meaning: "My hand is hurting." },
+                { spoken: "Amar bam hatute kal rat theke betha, ar ektu fuleo geche.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Hantle amar komorer betha bere jay.", meaning: "My back pain gets worse when I walk." }
+            ],
+            "ta-IN": [
+                { spoken: "En kai valikkudhu.", meaning: "My hand is hurting." },
+                { spoken: "Nethu rathiriyilirundhu en idathu mutti valikkudhu; konjam veekkamaavum irukku.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Nadakkumbodhu en mudhugu vali adhigamaagudhu.", meaning: "My back pain gets worse when I walk." }
+            ],
+            "te-IN": [
+                { spoken: "Na cheyyi noppi ga undi.", meaning: "My hand is hurting." },
+                { spoken: "Ninna ratri nunchi na edama mokalilo noppi undi, konchem vaapu kuda vachindi.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Nadichinappudu naa nadumu noppi ekkuvavutundi.", meaning: "My back pain gets worse when I walk." }
+            ],
+            "mr-IN": [
+                { spoken: "Majha haat dukhat aahe.", meaning: "My hand is hurting." },
+                { spoken: "Kal ratripasun majha dava gudgha dukhat aahe, ani thodi sujahi aahe.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Chaltana majhya pathicha dukhna vadhata.", meaning: "My back pain gets worse when I walk." }
+            ],
+            "kn-IN": [
+                { spoken: "Nanna kai novu maaduttide.", meaning: "My hand is hurting." },
+                { spoken: "Ninne raatriyinda nanna eda monkaalu novu maaduttide, swalpa oota kooda ide.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Nadedaga nanna bennu novu jaasti aaguttade.", meaning: "My back pain gets worse when I walk." }
+            ],
+            "ml-IN": [
+                { spoken: "Ente kai vedanikkunnu.", meaning: "My hand is hurting." },
+                { spoken: "Innale raathri muthal ente idathu muttinu vedanayundu, kurachu veekkavumundu.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Nadakkumbol ente puram vedana koodunnu.", meaning: "My back pain gets worse when I walk." }
+            ],
+            "gu-IN": [
+                { spoken: "Maro haath dukhe chhe.", meaning: "My hand is hurting." },
+                { spoken: "Gai kaal raat thi mara daba ghuntan ma dukhavo chhe, ane thodi sooj pan chhe.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Chalti vakhte mari kamar no dukhavo vadhi jay chhe.", meaning: "My back pain gets worse when I walk." }
+            ],
+            "pa-IN": [
+                { spoken: "Mere hath vich dard ho reha hai.", meaning: "My hand is hurting." },
+                { spoken: "Kal raat ton mere khabbe gode vich dard hai, te thodi soj vi hai.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Turde hoye meri pitth da dard vadh janda hai.", meaning: "My back pain gets worse when I walk." }
+            ],
+            "ur-IN": [
+                { spoken: "Mere haath mein dard ho raha hai.", meaning: "My hand is hurting." },
+                { spoken: "Mere baayein ghutne mein kal raat se dard hai, aur thodi soojan bhi hai.", meaning: "My left knee has been hurting since last night, and it is a little swollen." },
+                { spoken: "Chalne se meri kamar ka dard barh jata hai.", meaning: "My back pain gets worse when I walk." }
+            ]
+        };
+
+        function updateSpeechExamples(locale) {
+            const language = SPEECH_LANGUAGES[locale] ? locale : "en-IN";
+            const examples = SPEECH_EXAMPLES[language];
+            const heading = document.getElementById('speechExampleHeading');
+            const list = document.getElementById('speechExamples');
+            heading.textContent = language === "en-IN"
+                ? "Try saying these"
+                : `Try saying these (${SPEECH_LANGUAGES[language]} in English letters)`;
+            list.lang = language === "en-IN" ? "en-IN" : `${language.slice(0, 2)}-Latn`;
+            list.replaceChildren(...examples.map(example => {
+                const item = document.createElement('li');
+                item.className = "rounded-xl bg-white px-4 py-3";
+                const spoken = document.createElement('span');
+                spoken.textContent = example.spoken;
+                item.append(spoken);
+                if (example.meaning) {
+                    const meaning = document.createElement('span');
+                    meaning.className = "mt-1 block text-sm text-slate-600";
+                    meaning.textContent = `English: ${example.meaning}`;
+                    item.append(meaning);
+                }
+                return item;
+            }));
+        }
+
+        function getSpeechVoices(timeoutMs = 1200) {
+            const synthesis = window.speechSynthesis;
+            const voices = synthesis.getVoices();
+            if (voices.length) return Promise.resolve(voices);
+
+            return new Promise(resolve => {
+                let resolved = false;
+                const finish = () => {
+                    if (resolved) return;
+                    const availableVoices = synthesis.getVoices();
+                    if (!availableVoices.length) return;
+                    resolved = true;
+                    clearTimeout(timeout);
+                    synthesis.removeEventListener('voiceschanged', finish);
+                    resolve(availableVoices);
+                };
+                const timeout = setTimeout(() => {
+                    if (resolved) return;
+                    resolved = true;
+                    synthesis.removeEventListener('voiceschanged', finish);
+                    resolve(synthesis.getVoices());
+                }, timeoutMs);
+                synthesis.addEventListener('voiceschanged', finish);
+            });
+        }
+
+        function initializeSpeechLanguage() {
+            const selector = document.getElementById('speechLanguage');
+            try {
+                const savedLanguage = localStorage.getItem(SPEECH_LANGUAGE_STORAGE_KEY);
+                if (savedLanguage && SPEECH_LANGUAGES[savedLanguage]) selector.value = savedLanguage;
+            } catch (error) {
+                document.getElementById('appStatus').textContent = "Could not load the saved speech language. The default language is selected.";
+            }
+            updateSpeechExamples(selector.value);
+            selector.addEventListener('change', () => {
+                updateSpeechExamples(selector.value);
+                try {
+                    localStorage.setItem(SPEECH_LANGUAGE_STORAGE_KEY, selector.value);
+                } catch (error) {
+                    document.getElementById('appStatus').textContent = "Language changed for this visit, but could not be saved on this device.";
+                    return;
+                }
+                document.getElementById('translatedResult').classList.add('hidden');
+                updateReadAloudLabel();
+                document.getElementById('appStatus').textContent = `Speech language set to ${SPEECH_LANGUAGES[selector.value]}.`;
+            });
+            updateReadAloudLabel();
+        }
+
+        function updateReadAloudLabel() {
+            const label = document.getElementById('readText');
+            if (label && !isSpeaking) {
+                label.textContent = document.getElementById('speechLanguage').value === "en-IN"
+                    ? "Read aloud"
+                    : "Translate & read aloud";
+            }
+        }
+
+        function updatePainScale(value) {
+            document.getElementById('scaleValue').textContent = value;
+            document.getElementById('pain_scale').setAttribute('aria-valuetext', `${value} out of 10`);
+        }
+
+        function updateSimpleLanguage(enabled) {
+            document.querySelectorAll('[data-full-text]').forEach(element => {
+                element.textContent = enabled ? element.dataset.simpleText : element.dataset.fullText;
+            });
+        }
+
+        function applyAccessibilitySettings(settings) {
+            document.documentElement.style.fontSize = settings.largeText ? "112.5%" : "";
+            document.body.classList.toggle('high-contrast', settings.highContrast);
+            document.body.classList.toggle('reduced-motion', settings.reducedMotion);
+            updateSimpleLanguage(settings.simpleLanguage);
+        }
+
+        function initializeAccessibilitySettings() {
+            const controls = {
+                largeText: document.getElementById('largeTextSetting'),
+                highContrast: document.getElementById('highContrastSetting'),
+                reducedMotion: document.getElementById('reducedMotionSetting'),
+                simpleLanguage: document.getElementById('simpleLanguageSetting')
+            };
+            const status = document.getElementById('accessibilityStatus');
+            let settings = {
+                largeText: false,
+                highContrast: false,
+                reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+                simpleLanguage: false
+            };
+
+            try {
+                const saved = localStorage.getItem(ACCESSIBILITY_STORAGE_KEY);
+                if (saved) settings = { ...settings, ...JSON.parse(saved) };
+            } catch (error) {
+                status.textContent = "Could not load saved display preferences. You can still change them for this visit.";
+            }
+
+            Object.entries(controls).forEach(([name, control]) => {
+                control.checked = Boolean(settings[name]);
+                control.addEventListener('change', () => {
+                    settings[name] = control.checked;
+                    applyAccessibilitySettings(settings);
+                    try {
+                        localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(settings));
+                        status.textContent = "Display preference updated and saved on this device.";
+                    } catch (error) {
+                        status.textContent = "Display preference updated for this visit, but could not be saved on this device.";
+                    }
+                });
+            });
+            applyAccessibilitySettings(settings);
+        }
+
+        initializeAccessibilitySettings();
+        initializeSpeechLanguage();
+        document.getElementById('painForm').addEventListener('input', resetVoiceReviewAfterEdit);
+        document.getElementById('painForm').addEventListener('change', resetVoiceReviewAfterEdit);
+
+        // Voice Input
+        function startVoiceInput() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                document.getElementById('appStatus').textContent = "Voice input is not supported in this browser. You can type your answers instead.";
+                return;
+            }
+            const recognition = new SpeechRecognition();
+            recognition.lang = document.getElementById('speechLanguage').value;
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 3;
+            document.getElementById('voiceAlternativesPanel').classList.add('hidden');
+            recognition.onstart = () => {
+                document.getElementById('appStatus').textContent = "Listening. Speak now, then review the form before sending it.";
+            };
+
+            recognition.onresult = function(event) {
+                const result = event.results[event.resultIndex || 0];
+                voiceTranscriptCandidates = [];
+                for (let index = 0; index < result.length; index += 1) {
+                    const transcript = result[index].transcript.trim();
+                    if (transcript && !voiceTranscriptCandidates.includes(transcript)) {
+                        voiceTranscriptCandidates.push(transcript);
+                    }
+                }
+                const container = document.getElementById('voiceAlternatives');
+                container.replaceChildren();
+                voiceTranscriptCandidates.forEach((transcript, index) => {
+                    const label = document.createElement('label');
+                    label.className = "flex items-start gap-3 rounded-lg border p-3 hover:bg-indigo-50";
+                    const radio = document.createElement('input');
+                    radio.type = "radio";
+                    radio.name = "voiceTranscriptChoice";
+                    radio.value = String(index);
+                    radio.className = "mt-1 h-5 w-5 accent-indigo-700";
+                    radio.addEventListener('change', () => {
+                        document.getElementById('processVoiceTranscriptButton').disabled = false;
+                    });
+                    const text = document.createElement('span');
+                    text.textContent = transcript;
+                    label.append(radio, text);
+                    container.append(label);
+                });
+                if (!voiceTranscriptCandidates.length) {
+                    document.getElementById('appStatus').textContent = "No speech transcript was received. Try again or type your answers.";
+                    return;
+                }
+                document.getElementById('voiceAlternativesPanel').classList.remove('hidden');
+                document.getElementById('processVoiceTranscriptButton').disabled = true;
+                document.getElementById('voiceAlternativesHeading').focus();
+                document.getElementById('appStatus').textContent = `Speech recognition returned ${voiceTranscriptCandidates.length} transcript option${voiceTranscriptCandidates.length === 1 ? "" : "s"}. Choose the accurate one before using it.`;
+            };
+            recognition.onerror = function(event) {
+                document.getElementById('appStatus').textContent = `Voice recognition failed (${event.error}). You can type your answers instead.`;
+            };
+            recognition.onend = () => {
+                if (!voiceProcessing) {
+                    document.getElementById('voiceInputButton').removeAttribute('aria-busy');
+                }
+            };
+            document.getElementById('voiceInputButton').setAttribute('aria-busy', 'true');
+            try {
+                recognition.start();
+            } catch (error) {
+                document.getElementById('voiceInputButton').removeAttribute('aria-busy');
+                document.getElementById('appStatus').textContent = "Could not start voice input. Check microphone permissions or type your answers instead.";
+            }
+        }
+
+        function processSelectedVoiceTranscript() {
+            const selected = document.querySelector('input[name="voiceTranscriptChoice"]:checked');
+            if (!selected) {
+                document.getElementById('appStatus').textContent = "Choose the transcript that matches what you said before continuing.";
+                return;
+            }
+            const transcript = voiceTranscriptCandidates[Number(selected.value)];
+            if (typeof transcript !== "string" || !transcript.trim()) {
+                document.getElementById('appStatus').textContent = "That transcript option is unavailable. Please try voice input again or type your answers.";
+                return;
+            }
+
+            voiceReviewRequired = true;
+            document.getElementById('voiceReviewContainer').classList.remove('hidden');
+            document.getElementById('voiceReviewConfirmed').checked = false;
+            document.getElementById('voiceAlternativesPanel').classList.add('hidden');
+            voiceProcessing = true;
+            document.getElementById('voiceInputButton').setAttribute('aria-busy', 'true');
+            parseVoiceInput(transcript).finally(() => {
+                voiceProcessing = false;
+                document.getElementById('voiceInputButton').removeAttribute('aria-busy');
+            });
+        }
+
+        function resetVoiceReviewAfterEdit() {
+            if (voiceReviewRequired && document.getElementById('voiceReviewConfirmed').checked) {
+                document.getElementById('voiceReviewConfirmed').checked = false;
+                document.getElementById('appStatus').textContent = "The form changed. Review the voice-filled fields again and confirm before submitting.";
+            }
+        }
+
+        function updateVoiceReviewStatus() {
+            if (document.getElementById('voiceReviewConfirmed').checked) {
+                document.getElementById('appStatus').textContent = "Voice-filled fields marked as reviewed. You can continue.";
+            }
+        }
+
+        function confirmVoiceReview() {
+            if (!voiceReviewRequired) return true;
+            if (document.getElementById('voiceReviewConfirmed').checked) return true;
+            document.getElementById('appStatus').textContent = "Please review the transcript and every form field, fill anything missing, and check the confirmation before continuing.";
+            document.getElementById('voiceReviewContainer').scrollIntoView({ block: 'center' });
+            document.getElementById('voiceReviewConfirmed').focus();
+            return false;
+        }
+
+        async function parseVoiceInput(text) {
+            const details = document.getElementById('additional_details');
+            const existingDetails = details.value.split("\n").filter(line => !line.startsWith("Voice transcript: "));
+            details.value = [...existingDetails, `Voice transcript: ${text}`].filter(Boolean).join("\n");
+            document.getElementById('appStatus').textContent = "Speech recognized. Sending the transcript to your configured AI provider to fill in the form. Please wait.";
+
+            try {
+                const response = await fetch('/api/v1/voice/extract', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        transcript: text,
+                        language: SPEECH_LANGUAGES[document.getElementById('speechLanguage').value]
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || "Voice extraction request failed.");
+
+                if (typeof data.body_region === "string" && data.body_region.trim()) {
+                    document.getElementById('body_region').value = data.body_region.trim();
+                }
+                if (typeof data.duration_hours === "number" && Number.isFinite(data.duration_hours)) {
+                    document.getElementById('duration_hours').value = String(data.duration_hours);
+                }
+                if (Number.isInteger(data.pain_scale) && data.pain_scale >= 0 && data.pain_scale <= 10) {
+                    updatePainScale(data.pain_scale);
+                }
+                if (["sharp", "dull", "burning", "throbbing", "cramping", "pressure", "other"].includes(data.pain_type)) {
+                    document.getElementById('pain_type').value = data.pain_type;
+                }
+                if (Array.isArray(data.symptoms) && data.symptoms.length) {
+                    document.getElementById('symptoms').value = data.symptoms.filter(value => typeof value === "string").join(", ");
+                }
+                if (Array.isArray(data.existing_conditions) && data.existing_conditions.length) {
+                    document.getElementById('existing_conditions').value = data.existing_conditions.filter(value => typeof value === "string").join(", ");
+                }
+                if (Array.isArray(data.medications) && data.medications.length) {
+                    document.getElementById('medications').value = data.medications.filter(value => typeof value === "string").join(", ");
+                }
+
+                const missingRequired = [];
+                if (!document.getElementById('body_region').value.trim()) missingRequired.push("pain location");
+                if (!document.getElementById('duration_hours').value) missingRequired.push("duration in hours");
+                if (missingRequired.length) {
+                    document.getElementById('appStatus').textContent =
+                        `Voice input filled the details it could identify. Please enter the missing required field${missingRequired.length > 1 ? "s" : ""}: ${missingRequired.join(" and ")}. The transcript is saved in Additional Details.`;
+                    document.getElementById(missingRequired[0] === "pain location" ? "body_region" : "duration_hours").focus();
+                    return;
+                }
+                document.getElementById('appStatus').textContent = "Voice input filled the form. Check the transcript and every field, correct errors, complete missing details, then confirm your review before submitting.";
+                document.getElementById('body_region').focus();
+            } catch (error) {
+                const message = error instanceof Error ? error.message : "The voice transcript could not be processed.";
+                document.getElementById('appStatus').textContent = `The transcript was saved in Additional Details, but automatic form filling failed: ${message}. Enter the required fields manually.`;
+                if (!document.getElementById('body_region').value.trim()) {
+                    document.getElementById('body_region').focus();
+                } else if (!document.getElementById('duration_hours').value) {
+                    document.getElementById('duration_hours').focus();
+                }
+            }
+        }
+
+        // Read Aloud
+        async function toggleReadAloud() {
+            const readButton = document.querySelector('[onclick="toggleReadAloud()"]');
+            if (isSpeaking) {
+                window.speechSynthesis.cancel();
+                isSpeaking = false;
+                document.getElementById('readIcon').className = "fa-solid fa-volume-up";
+                updateReadAloudLabel();
+                readButton.setAttribute('aria-pressed', 'false');
+                document.getElementById('appStatus').textContent = "Read aloud stopped.";
+                return;
+            }
+
+            if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+                document.getElementById('appStatus').textContent = "Read aloud is not supported in this browser.";
+                return;
+            }
+            const text = document.getElementById('resultsContent').innerText.trim();
+            if (!text) {
+                document.getElementById('appStatus').textContent = "There are no results to read aloud.";
+                return;
+            }
+
+            const language = document.getElementById('speechLanguage').value;
+            const languageName = SPEECH_LANGUAGES[language];
+            const translatedResult = document.getElementById('translatedResult');
+            translatedResult.classList.add('hidden');
+            let translatedText = text;
+            if (language !== "en-IN") {
+                readButton.setAttribute('aria-busy', 'true');
+                document.getElementById('appStatus').textContent = `Translating the assessment into ${languageName}. This uses an extra AI request.`;
+                try {
+                    const response = await fetch('/api/v1/speech/translate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text, language: languageName })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.detail || "Translation request failed.");
+                    if (typeof data.translated_text !== "string" || !data.translated_text.trim()) {
+                        throw new Error("The translation service returned no translated text.");
+                    }
+                    translatedText = data.translated_text.trim();
+                } catch (error) {
+                    const message = error instanceof Error ? error.message : "Translation failed.";
+                    document.getElementById('appStatus').textContent = `Could not translate the assessment: ${message}`;
+                    readButton.removeAttribute('aria-busy');
+                    return;
+                }
+            }
+            readButton.removeAttribute('aria-busy');
+            document.getElementById('translatedResultHeading').textContent = language === "en-IN"
+                ? "Assessment ready to read aloud in English"
+                : `Assessment translated into ${languageName}`;
+            document.getElementById('translatedResultText').textContent = translatedText;
+            document.getElementById('translatedResultNote').textContent = language === "en-IN"
+                ? "This is educational information, not a diagnosis. Discuss important concerns with a qualified clinician."
+                : "AI translation may contain errors. Check important information with a qualified clinician; the original assessment remains available above.";
+            translatedResult.classList.remove('hidden');
+
+            const availableVoices = await getSpeechVoices();
+            const matchingVoice = availableVoices.find(voice =>
+                voice.lang.toLowerCase() === language.toLowerCase()
+                || voice.lang.toLowerCase().startsWith(language.slice(0, 2).toLowerCase())
+            );
+            const englishVoice = language !== "en-IN" && !matchingVoice
+                ? availableVoices.find(voice => voice.lang.toLowerCase().startsWith("en"))
+                : null;
+            const usingEnglishFallback = language !== "en-IN" && !matchingVoice;
+
+            const utterance = new SpeechSynthesisUtterance(
+                usingEnglishFallback ? text : translatedText
+            );
+            utterance.lang = usingEnglishFallback ? (englishVoice?.lang || "en-US") : language;
+            const selectedVoice = usingEnglishFallback ? englishVoice : matchingVoice;
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+            }
+            if (usingEnglishFallback) {
+                const fallbackNote = englishVoice
+                    ? `No ${languageName} speech voice is available. The original assessment will be read aloud in English.`
+                    : `No ${languageName} speech voice is available. The original assessment will be read aloud using the browser's default voice with English selected; pronunciation may vary.`;
+                document.getElementById('translatedResultNote').textContent += ` ${fallbackNote}`;
+            }
+            utterance.rate = 0.95;
+            utterance.onend = () => {
+                isSpeaking = false;
+                document.getElementById('readIcon').className = "fa-solid fa-volume-up";
+                updateReadAloudLabel();
+                readButton.setAttribute('aria-pressed', 'false');
+                document.getElementById('appStatus').textContent = usingEnglishFallback
+                    ? `Read aloud finished in English. No ${languageName} speech voice was available.`
+                    : "Read aloud finished.";
+            };
+            utterance.onerror = () => {
+                isSpeaking = false;
+                document.getElementById('readIcon').className = "fa-solid fa-volume-up";
+                updateReadAloudLabel();
+                readButton.setAttribute('aria-pressed', 'false');
+                document.getElementById('appStatus').textContent = usingEnglishFallback
+                    ? "The English assessment is available on screen, but speech playback failed."
+                    : `The ${languageName} translation is available on screen, but speech playback failed.`;
+            };
+            window.speechSynthesis.speak(utterance);
+            isSpeaking = true;
+            document.getElementById('readIcon').className = "fa-solid fa-stop";
+            document.getElementById('readText').innerText = "Stop Reading";
+            readButton.setAttribute('aria-pressed', 'true');
+            document.getElementById('appStatus').textContent = !usingEnglishFallback
+                ? `Reading the translated assessment in ${languageName}.`
+                : englishVoice
+                    ? `No ${languageName} speech voice is available. Reading the original assessment aloud in English.`
+                    : `No ${languageName} speech voice is available. Reading the original assessment aloud with the browser's default voice using English settings.`;
+        }
+
+        // Improved PDF
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const pageWidth = doc.internal.pageSize.getWidth();
+
+            doc.setFontSize(20);
+            doc.text("Pain Assessment Report", pageWidth / 2, 20, { align: "center" });
+
+            doc.setFontSize(11);
+            doc.text("Generated on: " + new Date().toLocaleString(), pageWidth / 2, 27, { align: "center" });
+
+            doc.setFontSize(14);
+            doc.text("Patient Information", 20, 42);
+
+            doc.setFontSize(11);
+            let y = 50;
+
+            const formData = {
+                "Body Region": document.getElementById('body_region').value,
+                "Duration (hours)": document.getElementById('duration_hours').value,
+                "Pain Scale (0-10)": document.getElementById('pain_scale').value,
+                "Pain Type": document.getElementById('pain_type').value,
+                "Symptoms": document.getElementById('symptoms').value,
+                "Existing Conditions": document.getElementById('existing_conditions').value,
+                "Medications": document.getElementById('medications').value,
+                "Additional Details": document.getElementById('additional_details').value
+            };
+
+            Object.keys(formData).forEach(key => {
+                doc.text(key + ": ", 20, y);
+                doc.text(formData[key] || "N/A", 70, y);
+                y += 8;
+            });
+
+            y += 8;
+            doc.setFontSize(14);
+            doc.text("Assessment Results", 20, y);
+            y += 10;
+
+            const resultsText = document.getElementById('resultsContent').innerText;
+            const lines = doc.splitTextToSize(resultsText, 170);
+            doc.setFontSize(11);
+            doc.text(lines, 20, y);
+
+            doc.setFontSize(9);
+            doc.text("Disclaimer: This is an AI-generated educational report and not a medical diagnosis.", 20, doc.internal.pageSize.getHeight() - 15);
+
+            doc.save("Pain_Assessment_Report.pdf");
+        }
+
+        let passportEntries = [];
+        let passportHandoffText = "";
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+        }
+
+        function getStoredHistory() {
+            const stored = localStorage.getItem('painHistory');
+            const history = stored ? JSON.parse(stored) : [];
+            if (!Array.isArray(history)) {
+                throw new Error("Saved history has an unexpected format.");
+            }
+            return history;
+        }
+
+        function formatEntryDate(timestamp) {
+            const date = new Date(timestamp);
+            return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+        }
+
+        function showPainPassport() {
+            const section = document.getElementById('passportSection');
+            const content = document.getElementById('passportContent');
+            document.getElementById('resultsSection').classList.add('hidden');
+            section.classList.remove('hidden');
+
+            try {
+                passportEntries = getStoredHistory()
+                    .filter(item => item && item.payload && Number.isInteger(item.payload.pain_scale)
+                        && item.payload.pain_scale >= 0 && item.payload.pain_scale <= 10
+                        && typeof item.payload.body_region === "string")
+                    .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+                passportHandoffText = "";
+                if (!passportEntries.length) {
+                    content.innerHTML = `<div class="rounded-2xl border border-dashed p-8 text-center text-slate-600">
+                        <i class="fa-solid fa-notes-medical text-3xl text-indigo-500"></i>
+                        <p class="font-semibold mt-3">Your passport starts with your first saved assessment.</p>
+                        <p class="text-sm mt-1">Complete an analysis or quick triage to add a private, on-device entry.</p>
+                    </div>`;
+                    document.getElementById('copyPassportButton').disabled = true;
+                    document.getElementById('downloadPassportButton').disabled = true;
+                    document.getElementById('passportHeading').focus();
+                    document.getElementById('appStatus').textContent = "Pain Passport is empty. Complete an assessment to save your first entry.";
+                    return;
+                }
+
+                document.getElementById('copyPassportButton').disabled = false;
+                document.getElementById('downloadPassportButton').disabled = false;
+                const regions = [...new Set(passportEntries.map(item => item.payload.body_region.trim()).filter(Boolean))];
+                renderPainPassport(regions[regions.length - 1]);
+                    document.getElementById('passportHeading').focus();
+                    document.getElementById('appStatus').textContent = "Pain Passport is ready. Choose a body region to review its saved timeline.";
+            } catch (error) {
+                passportEntries = [];
+                content.innerHTML = `<p class="rounded-xl bg-red-50 border border-red-200 p-4 text-red-700">
+                    Could not read saved history: ${escapeHtml(error.message)}
+                </p>`;
+                document.getElementById('copyPassportButton').disabled = true;
+                document.getElementById('downloadPassportButton').disabled = true;
+                document.getElementById('passportHeading').focus();
+                document.getElementById('appStatus').textContent = `Could not read saved history: ${error.message}`;
+            }
+        }
+
+        function renderPainPassport(selectedRegion) {
+            const content = document.getElementById('passportContent');
+            const regions = [...new Set(passportEntries.map(item => item.payload.body_region.trim()).filter(Boolean))];
+            const region = regions.find(value => value.toLowerCase() === String(selectedRegion).toLowerCase()) || regions[regions.length - 1];
+            const entries = passportEntries.filter(item => item.payload.body_region.trim().toLowerCase() === region.toLowerCase());
+            const scores = entries.map(item => item.payload.pain_scale);
+            const oldest = entries[0];
+            const latest = entries[entries.length - 1];
+            const average = (scores.reduce((total, score) => total + score, 0) / scores.length).toFixed(1);
+            let changeSummary = "Log another entry to compare reported pain scores over time.";
+            if (entries.length > 1) {
+                const change = latest.payload.pain_scale - oldest.payload.pain_scale;
+                changeSummary = change === 0
+                    ? `Reported score is unchanged (${latest.payload.pain_scale}/10 at both ends of this log).`
+                    : `Reported score ${change > 0 ? "increased" : "decreased"} by ${Math.abs(change)} point${Math.abs(change) === 1 ? "" : "s"} from first to latest entry.`;
+            }
+
+            const symptomCounts = new Map();
+            entries.forEach(item => {
+                (Array.isArray(item.payload.symptoms) ? item.payload.symptoms : []).forEach(symptom => {
+                    if (typeof symptom === "string" && symptom.trim()) {
+                        const name = symptom.trim();
+                        const key = name.toLowerCase();
+                        const current = symptomCounts.get(key) || { name, count: 0 };
+                        current.count += 1;
+                        symptomCounts.set(key, current);
+                    }
+                });
+            });
+            const symptoms = [...symptomCounts.values()].sort((a, b) => b.count - a.count);
+            const maxScore = Math.max(...scores);
+            const minScore = Math.min(...scores);
+            const chartBars = entries.map(item => {
+                const score = item.payload.pain_scale;
+                const height = Math.max(score === 0 ? 5 : 10, score * 10);
+                return `<div class="flex min-w-0 flex-1 flex-col items-center justify-end gap-2" title="${escapeHtml(formatEntryDate(item.timestamp))}: ${score}/10">
+                    <span class="text-sm font-bold text-slate-700">${score}</span>
+                    <div class="w-full max-w-12 rounded-t-lg bg-indigo-500" style="height:${height}px" role="img" aria-label="Pain score ${score} out of 10"></div>
+                    <span class="w-full truncate text-center text-xs text-slate-500">${escapeHtml(new Date(item.timestamp).toLocaleDateString())}</span>
+                </div>`;
+            }).join("");
+
+            const symptomText = symptoms.length
+                ? symptoms.map(item => `${item.name} (${item.count}/${entries.length} entr${entries.length === 1 ? "y" : "ies"})`).join(", ")
+                : "No additional symptoms were recorded in these entries.";
+            const entryLines = entries.map(item => {
+                const payload = item.payload;
+                const symptomList = Array.isArray(payload.symptoms) && payload.symptoms.length
+                    ? payload.symptoms.join(", ")
+                    : "none recorded";
+                const painType = payload.pain_type || "not specified";
+                return `- ${formatEntryDate(item.timestamp)}: ${payload.pain_scale}/10; ${painType}; symptoms: ${symptomList}.`;
+            });
+            passportHandoffText = [
+                "PAIN PASSPORT — PATIENT-REPORTED LOG",
+                `Prepared: ${new Date().toLocaleString()}`,
+                `Body region: ${region}`,
+                `Logged entries: ${entries.length}`,
+                `Reported pain scores: ${minScore}–${maxScore}/10 (average ${average}/10 across logged entries).`,
+                changeSummary,
+                `Symptoms recorded: ${symptomText}`,
+                "Entry timeline:",
+                ...entryLines,
+                "",
+                "This is a summary of self-reported information, not a diagnosis or medical recommendation."
+            ].join("\n");
+
+            content.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <label class="font-semibold text-slate-800" for="passportRegion">Timeline for
+                        <select id="passportRegion" class="ml-2 border rounded-xl px-3 py-2 font-normal">
+                            ${regions.map(value => `<option value="${escapeHtml(value)}" ${value === region ? "selected" : ""}>${escapeHtml(value)}</option>`).join("")}
+                        </select>
+                    </label>
+                    <span class="text-xs text-slate-500">Showing ${entries.length} saved entr${entries.length === 1 ? "y" : "ies"} for this region</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                    <div class="rounded-2xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Logged entries</p><p class="text-2xl font-bold">${entries.length}</p></div>
+                    <div class="rounded-2xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Latest score</p><p class="text-2xl font-bold">${latest.payload.pain_scale}<span class="text-base font-normal">/10</span></p></div>
+                    <div class="rounded-2xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Logged range</p><p class="text-2xl font-bold">${minScore}–${maxScore}<span class="text-base font-normal">/10</span></p></div>
+                    <div class="rounded-2xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Logged average</p><p class="text-2xl font-bold">${average}<span class="text-base font-normal">/10</span></p></div>
+                </div>
+                <div class="rounded-2xl border p-4 mb-5">
+                    <div class="flex flex-wrap justify-between gap-2">
+                        <h3 class="font-semibold">Pain score timeline</h3>
+                        <span class="text-xs text-slate-500">Your entries, oldest to newest · 0–10 scale</span>
+                    </div>
+                    <div class="mt-4 flex h-40 items-end gap-2 border-b border-slate-200 px-1" role="list" aria-label="Logged pain score timeline">
+                        ${chartBars}
+                    </div>
+                    <p class="text-sm font-medium text-slate-700 mt-4">${escapeHtml(changeSummary)}</p>
+                    <p class="text-xs text-slate-500 mt-1">This describes only the entries you logged; it does not explain the cause or predict what happens next.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="rounded-2xl border p-4">
+                        <h3 class="font-semibold mb-2">Symptoms you recorded</h3>
+                        <p class="text-sm text-slate-700">${escapeHtml(symptomText)}</p>
+                    </div>
+                    <div class="rounded-2xl border p-4">
+                        <h3 class="font-semibold mb-2">Visit-ready handoff</h3>
+                        <p class="text-sm text-slate-600">Copy the summary or download a PDF to discuss with a qualified clinician.</p>
+                        <p class="text-xs text-slate-500 mt-2">Includes patient-reported scores, dates, pain types, and symptoms. No diagnosis is inferred.</p>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 mt-5">Your browser stores up to 10 recent assessments on this device. These entries are not a medical record.</p>
+            `;
+            document.getElementById('passportRegion').addEventListener('change', event => {
+                renderPainPassport(event.target.value);
+                document.getElementById('passportRegion').focus();
+                document.getElementById('appStatus').textContent = `Pain timeline updated for ${event.target.value}.`;
+            });
+        }
+
+        async function copyPainPassport() {
+            try {
+                await navigator.clipboard.writeText(passportHandoffText);
+                document.getElementById('copyPassportButton').innerHTML = '<i class="fa-solid fa-check mr-1"></i> Copied';
+                document.getElementById('appStatus').textContent = "Pain Passport handoff copied to clipboard.";
+                setTimeout(() => {
+                    const button = document.getElementById('copyPassportButton');
+                    if (button) button.innerHTML = '<i class="fa-solid fa-copy mr-1"></i> Copy handoff';
+                }, 1800);
+            } catch (error) {
+                document.getElementById('appStatus').textContent = "Could not copy the handoff. Check browser clipboard permissions and try again.";
+            }
+        }
+
+        function downloadPainPassport() {
+            if (!window.jspdf || !passportHandoffText) {
+                document.getElementById('appStatus').textContent = "The PDF tool is unavailable. Check your connection and try again.";
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const lines = doc.splitTextToSize(passportHandoffText, pageWidth - 36);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(18);
+            doc.text("Pain Passport", 18, 20);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            let y = 30;
+            lines.forEach(line => {
+                if (y > pageHeight - 18) {
+                    doc.addPage();
+                    y = 20;
+                }
+                doc.text(line, 18, y);
+                y += 6;
+            });
+            doc.save("Pain_Passport.pdf");
+            document.getElementById('appStatus').textContent = "Pain Passport PDF downloaded.";
+        }
+
+        function getFormPayload() {
+            return {
+                body_region: document.getElementById('body_region').value,
+                duration_hours: parseFloat(document.getElementById('duration_hours').value) || 0,
+                pain_scale: parseInt(document.getElementById('pain_scale').value),
+                pain_type: document.getElementById('pain_type').value,
+                symptoms: document.getElementById('symptoms').value.split(',').map(s => s.trim()).filter(Boolean),
+                existing_conditions: document.getElementById('existing_conditions').value.split(',').map(s => s.trim()).filter(Boolean),
+                medications: document.getElementById('medications').value.split(',').map(s => s.trim()).filter(Boolean),
+                additional_details: document.getElementById('additional_details').value || null
+            };
+        }
+
+        async function analyzePain() {
+            if (voiceProcessing) {
+                document.getElementById('appStatus').textContent = "Please wait for voice processing to finish before continuing.";
+                return;
+            }
+            if (!confirmVoiceReview()) return;
+            if (!document.getElementById('painForm').reportValidity()) {
+                document.getElementById('appStatus').textContent = "Please correct the required fields before continuing.";
+                return;
+            }
+            const payload = getFormPayload();
+            await callEndpoint('/api/v1/pain/analyze', payload, 'analyze');
+        }
+
+        async function triagePain() {
+            if (voiceProcessing) {
+                document.getElementById('appStatus').textContent = "Please wait for voice processing to finish before continuing.";
+                return;
+            }
+            if (!confirmVoiceReview()) return;
+            if (!document.getElementById('painForm').reportValidity()) {
+                document.getElementById('appStatus').textContent = "Please correct the required fields before continuing.";
+                return;
+            }
+            const payload = getFormPayload();
+            await callEndpoint('/api/v1/pain/triage', payload, 'triage');
+        }
+
+        async function callEndpoint(endpoint, payload, type) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContent = document.getElementById('resultsContent');
+            resultsContent.innerHTML = `<div class="col-span-2 p-8 text-center"><i class="fa-solid fa-spinner fa-spin text-3xl text-indigo-600"></i><p class="mt-3 text-slate-600">Analyzing with AI...</p></div>`;
+            resultsSection.classList.remove('hidden');
+            document.getElementById('translatedResult').classList.add('hidden');
+            resultsSection.setAttribute('aria-busy', 'true');
+            document.getElementById('passportSection').classList.add('hidden');
+            document.getElementById('appStatus').textContent = "Your information was submitted. Please wait while the assessment is prepared.";
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                    const errorData = await res.json();
+                    throw new Error(errorData.detail || 'API request failed');
+                }
+
+                const data = await res.json();
+                displayResults(data, type);
+                saveToHistory(data, type, payload);
+                resultsSection.removeAttribute('aria-busy');
+                document.getElementById('appStatus').textContent = "Assessment is ready. Results are shown below.";
+                document.getElementById('resultsHeading').focus();
+
+            } catch (err) {
+                resultsSection.removeAttribute('aria-busy');
+                const errorMessage = err instanceof Error ? err.message : "The request could not be completed.";
+                resultsContent.innerHTML = `
+                    <div class="col-span-2 p-6 bg-red-50 border border-red-200 rounded-2xl" role="alert">
+                        <h3 class="text-red-800 font-semibold">We could not complete the request</h3>
+                        <p class="text-red-700 mt-2">${escapeHtml(errorMessage)}</p>
+                        <p class="text-sm text-red-700 mt-2">Check your connection or app setup, then try again.</p>
+                    </div>`;
+                document.getElementById('appStatus').textContent = `Error: ${errorMessage}`;
+                document.getElementById('resultsHeading').focus();
+            }
+        }
+
+        function displayResults(data, type) {
+            const container = document.getElementById('resultsContent');
+            container.innerHTML = '';
+
+            const urgencyClass = {
+                low: 'urgency-low',
+                medium: 'urgency-medium',
+                high: 'urgency-high',
+                emergency: 'urgency-emergency'
+            }[data.urgency_level] || 'bg-slate-100';
+            const safeList = values => (Array.isArray(values) ? values : [])
+                .map(value => `<li>${escapeHtml(value)}</li>`).join('');
+
+            let html = `
+                <article class="result-card p-6 border rounded-3xl ${urgencyClass}" aria-label="Urgency: ${escapeHtml(data.urgency_level)}">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="uppercase tracking-widest text-xs font-semibold">URGENCY</div>
+                            <div class="text-3xl font-bold capitalize">${escapeHtml(data.urgency_level)}</div>
+                        </div>
+                        <i class="fa-solid fa-exclamation-triangle text-4xl opacity-75"></i>
+                    </div>
+            `;
+
+            if (type === 'analyze') {
+                html += `
+                    <div class="mt-6">
+                        <h3 class="font-semibold mb-1">Summary</h3>
+                        <p class="text-sm">${escapeHtml(data.summary || 'No summary provided')}</p>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="font-semibold mb-1">Possible Causes</h3>
+                        <ul class="text-sm list-disc pl-5">${safeList(data.possible_causes)}</ul>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="font-semibold mb-1">Suggested Actions</h3>
+                        <ul class="text-sm list-disc pl-5">${safeList(data.suggested_actions)}</ul>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="mt-4">
+                        <h3 class="font-semibold">Immediate Action</h3>
+                        <p class="text-sm">${escapeHtml(data.immediate_action || "No action provided.")}</p>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="font-semibold">Reasons</h3>
+                        <ul class="text-sm list-disc pl-5">${safeList(data.reasons)}</ul>
+                    </div>
+                `;
+            }
+
+            if (Array.isArray(data.red_flags) && data.red_flags.length) {
+                html += `<div class="mt-4"><h3 class="font-semibold">Warning signs to note</h3><ul class="list-disc pl-5 text-sm">${safeList(data.red_flags)}</ul></div>`;
+            }
+            html += `<p class="mt-5 text-sm">${escapeHtml(data.disclaimer || "")}</p></article>`;
+            container.innerHTML = html;
+        }
+
+        function saveToHistory(data, type, payload) {
+            let history = JSON.parse(localStorage.getItem('painHistory') || '[]');
+            history.unshift({ ...data, type, timestamp: new Date().toISOString(), payload });
+            if (history.length > 10) history.pop();
+            localStorage.setItem('painHistory', JSON.stringify(history));
+        }
+
+        function showHistory() {
+            let history;
+            try {
+                history = getStoredHistory();
+            } catch (error) {
+                document.getElementById('appStatus').textContent = `Could not read saved history: ${error.message}`;
+                return;
+            }
+            if (!history.length) {
+                document.getElementById('appStatus').textContent = "No saved assessments yet.";
+                return;
+            }
+            document.getElementById('passportSection').classList.add('hidden');
+            const container = document.getElementById('resultsContent');
+            let html = `<div class="col-span-2"><h4 class="font-semibold mb-4">Recent Assessments</h4>`;
+            history.forEach((item, i) => {
+                html += `<button type="button" onclick="loadHistoryItem(${i})" class="w-full text-left cursor-pointer border rounded-2xl p-4 mb-3 hover:bg-slate-50">
+                    <span class="flex justify-between"><span class="font-semibold">${escapeHtml(item.type || "ASSESSMENT").toUpperCase()}</span> <span class="text-xs text-slate-500">${escapeHtml(formatEntryDate(item.timestamp))}</span></span>
+                    <span class="block text-sm mt-1">Urgency: <span class="font-bold">${escapeHtml(item.urgency_level || "unknown")}</span></span>
+                </button>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+            document.getElementById('resultsSection').classList.remove('hidden');
+            document.getElementById('resultsHeading').focus();
+            document.getElementById('appStatus').textContent = `${history.length} saved assessments. Choose an entry to review it.`;
+        }
+
+        function loadHistoryItem(index) {
+            const history = getStoredHistory();
+            const item = history[index];
+            if (!item) {
+                document.getElementById('appStatus').textContent = "That saved assessment could not be found.";
+                return;
+            }
+            displayResults(item, item.type);
+            document.getElementById('resultsHeading').focus();
+            document.getElementById('appStatus').textContent = "Saved assessment loaded.";
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('resultsContent').innerText;
+            navigator.clipboard.writeText(text)
+                .then(() => { document.getElementById('appStatus').textContent = "Assessment copied to clipboard."; })
+                .catch(() => { document.getElementById('appStatus').textContent = "Could not copy. Check browser clipboard permissions and try again."; });
+        }
+    </script>
+</body>
+</html>
