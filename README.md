@@ -121,24 +121,8 @@ Open:
 - Web application: http://127.0.0.1:8000/api/v1/
 - API documentation: http://127.0.0.1:8000/docs
 
-## Deploy on Vercel
 
-This project uses FastAPI, which is supported by Vercel's Python runtime.
 
-1. Push the complete project to GitHub.
-2. Import the repository into Vercel.
-3. Select the FastAPI framework preset if prompted.
-4. Set the project root directory to the directory containing `requirements.txt` and `app/`.
-5. Add the required environment variables in Vercel Project Settings:
-   - `OPENROUTER_API_KEY`
-   - `OPENROUTER_MODEL`
-6. Deploy and test the application.
-
-The FastAPI application must expose an instance named `app` in a Vercel-supported entry point. This project's documented local command uses `app.main:app`, so verify that `app/main.py` contains the FastAPI instance.
-
-Do not add a custom `vercel.json` rewrite unless your actual routing setup requires one. Vercel's FastAPI framework preset can detect supported FastAPI entry points automatically.
-
-## Environment Variables
 
 | Variable | Purpose |
 |---|---|
