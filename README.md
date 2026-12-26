@@ -1,161 +1,194 @@
 
 # Pain Communication System
 
-An AI-assisted pain communication prototype that helps users describe their pain symptoms and receive structured, easy-to-understand assessment information.
+An AI-powered pain communication and assessment prototype designed to help users describe their pain symptoms and receive structured, easy-to-understand assessment reports.
 
-> **Disclaimer:** This project is an educational prototype. It is not a medical device and does not provide a medical diagnosis. It must not replace professional medical advice or emergency medical care.
+## 🚀 Live Demo
 
-## Features
+- **Deployed API:** [Pain Communication System](https://pain-communication-syste-git-f737f3-immortalcoder-001s-projects.vercel.app/api/v1/)
+- **API Documentation:** [Explore API Docs](https://pain-communication-syste-git-f737f3-immortalcoder-001s-projects.vercel.app/docs)
+- **GitHub Repository:** [View Source Code](https://github.com/ImmortalCoder-001/pain-communication-system)
 
-- **Pain assessment form:** Enter pain details using structured fields, symptom chips, and a severity slider.
-- **AI-assisted analysis:** Uses an LLM API to generate structured responses from the submitted information.
-- **Emergency red-flag screening:** Runs deterministic safety checks before AI analysis and can escalate a potential emergency.
-- **Structured results:** Presents urgency, red flags, monitoring questions, confidence notes, and suggested actions.
-- **Pain Passport:** Displays a local timeline of previously recorded assessments and provides a copyable or downloadable clinician handoff.
-- **Multilingual voice input:** Supports English (India), Hindi, Bengali, Tamil, Telugu, Marathi, Kannada, Malayalam, Gujarati, Punjabi, and Urdu, subject to browser support.
-- **Translation and read-aloud:** Provides AI-assisted translation and browser speech playback.
-- **Accessibility options:** Includes keyboard focus indicators, labeled inputs, screen-reader announcements, larger text, high contrast, reduced motion, and simpler instructions.
+## 📌 About the Project
 
-## Technology Stack
+Pain Communication System is a web-based application developed to make pain communication easier through structured symptom collection and AI-assisted analysis.
 
-| Layer | Technologies |
-|---|---|
-| Frontend | HTML, CSS, JavaScript |
-| Styling | Tailwind CSS |
-| Backend | Python, FastAPI |
-| API server (local) | Uvicorn |
-| AI integration | OpenRouter API |
-| AI model | Configurable through `OPENROUTER_MODEL` |
-| HTTP requests | HTTPX |
-| Data validation | Pydantic |
-| PDF support | jsPDF |
+Users can describe their pain, select symptoms, indicate severity, and receive a structured educational assessment report.
 
-## Project Structure
+The system combines a Python FastAPI backend, a browser-based frontend, and Large Language Model (LLM) integration.
 
-```text
-pain-communication-system/
-├── app/
-│   └── main.py
-├── static/
-│   ├── index.html
-│   ├── tailwind.input.css
-│   └── ui.css
-├── tests/
-├── requirements.txt
-├── package.json
-├── package-lock.json
-├── tailwind.config.js
-├── .env.example
-├── .gitignore
-└── README.md
-```
+## ✨ Features
 
-The structure above is illustrative. Keep the actual modules and folders from your project.
+- **Pain Assessment Form:** Collects pain descriptions, symptoms, and severity levels.
+- **AI-Powered Analysis:** Uses an LLM API to generate structured pain assessment reports.
+- **Emergency Red-Flag Screening:** Implements deterministic safety checks to identify potential warning signs.
+- **Urgency Classification:** Displays urgency levels based on the assessment and safety rules.
+- **Multilingual Voice Input:** Supports speech input in 11 Indian languages.
+- **AI-Powered Translation:** Helps process input provided in supported Indian languages.
+- **Pain Passport:** Maintains a local browser-based history of previous assessments.
+- **Clinician Handoff Report:** Provides a copyable and downloadable summary to help users communicate symptoms to healthcare professionals.
+- **Accessibility Features:** Includes keyboard navigation, screen-reader announcements, high contrast, larger text, and reduced motion.
+- **PDF Reports:** Supports report generation for sharing assessment information.
 
-## Prerequisites
+## 🛠️ Technologies Used
 
-- Python 3.12 or a compatible supported version
+### Frontend
+- HTML
+- CSS
+- JavaScript
+- Tailwind CSS
+
+### Backend
+- Python
+- FastAPI
+- Uvicorn
+- Pydantic
+- HTTPX
+
+### AI Integration
+- OpenRouter API
+- GPT-4o-mini
+
+### Other Tools
+- Git and GitHub
+- Vercel
+- jsPDF
+
+## 🏗️ Project Architecture
+
+1. User enters pain details through the frontend.
+2. The frontend sends the assessment data to the FastAPI backend.
+3. The backend performs deterministic safety and red-flag checks.
+4. The AI service generates a structured assessment when configured.
+5. The application combines the AI response with the safety results.
+6. The frontend displays the assessment report and relevant guidance.
+
+## ⚙️ Installation and Setup
+
+### Prerequisites
+
+- Python 3.10 or later
 - Node.js and npm
 - Git
-- An OpenRouter API key for AI-powered features
 
-## Run Locally
-
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/pain-communication-system.git
+git clone https://github.com/ImmortalCoder-001/pain-communication-system.git
+```
+
+### 2. Navigate to the Project Directory
+
+```bash
 cd pain-communication-system
 ```
 
-### 2. Create a Python virtual environment
-
-**Windows PowerShell:**
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-**macOS / Linux:**
+### 3. Create a Virtual Environment
 
 ```bash
-python3 -m venv .venv
+python -m venv .venv
+```
+
+Activate it:
+
+**Windows:**
+```bash
+.venv\Scripts\activate
+```
+
+**macOS/Linux:**
+```bash
 source .venv/bin/activate
 ```
 
-### 3. Install Python dependencies
+### 4. Install Python Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Install frontend dependencies and build CSS
+### 5. Install Frontend Dependencies
 
 ```bash
-npm ci
+npm install
+```
+
+### 6. Build Tailwind CSS
+
+```bash
 npm run build:css
 ```
 
-If you have not changed the Tailwind input or frontend styles, you can use the already-built `static/ui.css`.
+### 7. Configure Environment Variables
 
-### 5. Configure environment variables
-
-Create a `.env` file in the project root:
+Create a `.env` file in the root directory.
 
 ```env
-OPENROUTER_API_KEY=your_openrouter_api_key
+OPENROUTER_API_KEY=your_api_key_here
 OPENROUTER_MODEL=openai/gpt-4o-mini
 ```
 
-Never commit `.env` or publish API keys.
+Never upload your actual API key to GitHub.
 
-### 6. Start the application
+### 8. Run the Application Locally
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Open:
+Open the application:
 
-- Web application: http://127.0.0.1:8000/api/v1/
-- API documentation: http://127.0.0.1:8000/docs
+```text
+http://127.0.0.1:8000/api/v1/
+```
 
+API documentation:
 
+```text
+http://127.0.0.1:8000/docs
+```
 
+## ☁️ Deployment
 
-| Variable | Purpose |
-|---|---|
-| `OPENROUTER_API_KEY` | Authenticates requests to OpenRouter |
-| `OPENROUTER_MODEL` | Selects the model used for AI requests |
+The project is deployed using Vercel.
 
-Keep secret values in local environment files or Vercel's Environment Variables settings. Do not place secrets in frontend JavaScript.
+Deployment steps:
 
-## Safety and Limitations
+1. Push the project to GitHub.
+2. Import the GitHub repository into Vercel.
+3. Configure the required environment variables in Vercel Project Settings.
+4. Deploy the application.
+5. Verify the application and API endpoints.
 
-- AI-generated content can be inaccurate or incomplete.
-- The deterministic red-flag rules are limited and cannot identify every emergency.
-- Voice recognition and translation can contain errors. Users should review the transcript and assessment details.
-- The Pain Passport uses limited browser-local history; it is not a validated medical record.
-- Browser storage is not a secure clinical data-storage system.
-- The application has not been established as a clinically validated diagnostic system.
+**Environment Variables:**
 
-Clinical validation, clinician review, a validated medical knowledge base, monitoring, privacy and security controls, and formal risk assessment would be necessary before real-world clinical deployment.
+- `OPENROUTER_API_KEY`
+- `OPENROUTER_MODEL`
 
-## Future Improvements
+## 🔒 Safety and Disclaimer
 
-- Clinical review and validation of safety rules
-- Secure user authentication
-- Secure persistent storage, with appropriate privacy controls
-- Expanded automated testing
-- Improved monitoring and error handling
+This project is an educational prototype and is not a medical device or diagnostic system.
 
-## Author
+- It does not replace professional medical advice or diagnosis.
+- AI-generated assessments may be inaccurate.
+- Deterministic safety checks are limited and cannot identify every emergency.
+- Users should seek professional medical assistance when needed.
+- Clinical validation, clinician review, privacy controls, and formal risk assessment are necessary before real-world clinical use.
 
-**Abdul Muizz**  
-Information Science and Engineering  
-Vemana Institute of Technology
+## 🎯 Project Objectives
 
-## License
+- Improve communication of pain symptoms.
+- Make symptom reporting more structured.
+- Explore practical applications of Artificial Intelligence and LLM integration.
+- Support multilingual and accessible user interaction.
+- Provide organized information that users can share with healthcare professionals.
 
-Choose and add a license before allowing others to reuse or distribute this project. If you do not want to grant reuse rights yet, do not add a license file.
+## 👨‍💻 Author
+
+**ImmortalCoder-001**
+
+GitHub: https://github.com/ImmortalCoder-001
+
+## 📄 License
+
+This project is developed for educational and academic purposes.
